@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>풍세면 축사 태양광 탐지 결과</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.2.0/css/all.min.css"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;font-family:'Malgun Gothic','Apple SD Gothic Neo',sans-serif}
+#map{width:100%;height:100%;z-index:1}
+#legend{position:fixed;bottom:20px;left:20px;z-index:1000;background:rgba(255,255,255,.96);padding:16px 18px;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.25);font-size:13px;line-height:1.7;max-width:260px;backdrop-filter:blur(8px);border:1px solid rgba(0,0,0,.08);transition:transform .3s ease}
+#legend.collapsed{transform:translateX(calc(-100% - 20px))}
+#legend h3{font-size:14px;margin-bottom:8px;color:#1a1a2e;letter-spacing:-.3px}
+#legend hr{border:none;border-top:1px solid #e0e0e0;margin:8px 0}
+.legend-row{display:flex;align-items:center;gap:8px}
+.legend-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;border:2px solid rgba(0,0,0,.15)}
+.legend-dot.installed{background:#22c55e}.legend-dot.not-installed{background:#ef4444}.legend-dot.review{background:#f59e0b}
+.legend-count{font-weight:700;color:#333;min-width:28px;text-align:right}
+.legend-label{color:#555}
+.legend-stats{font-size:11px;color:#888;margin-top:4px}
+#legend-toggle{position:fixed;bottom:20px;left:20px;z-index:1001;width:44px;height:44px;border-radius:50%;background:#1a1a2e;color:#fff;border:none;cursor:pointer;font-size:18px;display:none;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+#topbar{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(26,26,46,.95);color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;backdrop-filter:blur(8px);box-shadow:0 2px 12px rgba(0,0,0,.3)}
+#topbar h1{font-size:15px;font-weight:700;letter-spacing:-.5px}
+#topbar .subtitle{font-size:11px;opacity:.7;margin-top:2px}
+.btn-group{display:flex;gap:8px}
+.btn{padding:7px 14px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:12px;cursor:pointer;transition:all .2s;font-family:inherit;display:flex;align-items:center;gap:5px}
+.btn:hover{background:rgba(255,255,255,.2)}.btn:active{transform:scale(.96)}
+#filterbar{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:1000;display:flex;gap:6px;background:rgba(255,255,255,.95);padding:8px 12px;border-radius:24px;box-shadow:0 2px 12px rgba(0,0,0,.15);backdrop-filter:blur(8px)}
+.filter-chip{padding:6px 14px;border-radius:16px;border:none;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .2s;display:flex;align-items:center;gap:5px}
+.filter-chip.all{background:#1a1a2e;color:#fff}
+.filter-chip.installed{background:#dcfce7;color:#166534}
+.filter-chip.not-installed{background:#fef2f2;color:#991b1b}
+.filter-chip.review{background:#fef9c3;color:#854d0e}
+.filter-chip.active{box-shadow:0 0 0 2.5px #1a1a2e;transform:scale(1.05)}
+.farm-popup{width:280px;font-family:'Malgun Gothic',sans-serif}
+.farm-popup h4{font-size:13px;color:#1a1a2e;margin-bottom:6px;font-weight:700}
+.farm-popup .verdict-badge{display:inline-block;padding:4px 12px;border-radius:12px;font-size:12px;font-weight:700;margin-bottom:8px}
+.farm-popup .verdict-badge.installed{background:#dcfce7;color:#166534}
+.farm-popup .verdict-badge.not-installed{background:#fef2f2;color:#991b1b}
+.farm-popup .verdict-badge.review{background:#fef9c3;color:#854d0e}
+.farm-popup .detail-table{width:100%;font-size:11px;border-collapse:collapse;margin:8px 0}
+.farm-popup .detail-table td{padding:3px 6px}
+.farm-popup .detail-table tr:nth-child(even){background:#f8f8f8}
+.farm-popup .map-links{display:flex;gap:6px;margin-top:8px}
+.farm-popup .map-links a{flex:1;text-align:center;padding:7px;border-radius:6px;text-decoration:none;font-size:11px;font-weight:600}
+.farm-popup .naver-link{background:#03c75a;color:#fff}
+.farm-popup .kakao-link{background:#FEE500;color:#333}
+#sidebar{position:fixed;top:62px;right:0;bottom:0;width:340px;z-index:999;background:rgba(255,255,255,.97);box-shadow:-4px 0 20px rgba(0,0,0,.1);transform:translateX(100%);transition:transform .3s ease;display:flex;flex-direction:column;backdrop-filter:blur(8px)}
+#sidebar.open{transform:translateX(0)}
+#sidebar-header{padding:14px 16px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
+#sidebar-header h3{font-size:14px;color:#1a1a2e}
+#sidebar-close{background:none;border:none;font-size:20px;cursor:pointer;color:#666}
+#farm-list{flex:1;overflow-y:auto;padding:8px}
+.farm-item{padding:10px 12px;border-radius:8px;margin-bottom:4px;cursor:pointer;transition:background .2s;display:flex;align-items:center;gap:10px;font-size:12px}
+.farm-item:hover{background:#f0f0f0}
+.farm-item .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.farm-item .dot.installed{background:#22c55e}.farm-item .dot.not-installed{background:#ef4444}.farm-item .dot.review{background:#f59e0b}
+.farm-item .addr{flex:1;color:#333}.farm-item .score{color:#888;font-size:11px}
+#print-overlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.5);align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+#print-overlay.show{display:flex}
+#print-content{background:#fff;width:90%;max-width:800px;max-height:85vh;border-radius:16px;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,.3);display:flex;flex-direction:column}
+#print-header{padding:20px 24px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center}
+#print-header h2{font-size:16px;color:#1a1a2e}
+#print-body{padding:20px 24px;overflow-y:auto;flex:1}
+#print-body table{width:100%;border-collapse:collapse;font-size:12px}
+#print-body th{background:#1a1a2e;color:#fff;padding:8px 10px;text-align:left;font-size:11px}
+#print-body td{padding:7px 10px;border-bottom:1px solid #eee}
+#print-body tr:hover{background:#f8f8ff}
+.verdict-cell{font-weight:700}
+.verdict-cell.installed{color:#166534}.verdict-cell.not-installed{color:#991b1b}.verdict-cell.review{color:#854d0e}
+#print-footer{padding:16px 24px;border-top:1px solid #eee;display:flex;gap:10px;justify-content:flex-end}
+#print-footer button{padding:10px 20px;border-radius:8px;border:none;font-size:13px;cursor:pointer;font-family:inherit;font-weight:600}
+#print-footer .btn-print{background:#1a1a2e;color:#fff}
+#print-footer .btn-cancel{background:#f0f0f0;color:#333}
+@media(max-width:640px){
+  #topbar h1{font-size:13px}#topbar .subtitle{display:none}.btn span.label{display:none}
+  #legend{bottom:12px;left:12px;max-width:220px;padding:12px 14px;font-size:11px}
+  #filterbar{top:52px;gap:4px;padding:6px 8px}.filter-chip{padding:5px 10px;font-size:11px}
+  #sidebar{width:100%}#print-content{width:95%;max-height:90vh}
+}
+@media print{
+  body *{visibility:hidden}#print-overlay,#print-overlay *{visibility:visible}
+  #print-overlay{position:absolute;background:#fff}#print-content{box-shadow:none;max-height:none;width:100%}
+  #print-footer{display:none}
+  #print-body th{background:#333!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .verdict-cell{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <div>
+    <h1>🛰️ 풍세면 축사 태양광 탐지</h1>
+    <div class="subtitle">AI 모델(YOLOv8 + SAHI) 자동 판정 · 61곳</div>
+  </div>
+  <div class="btn-group">
+    <button class="btn" onclick="toggleSidebar()"><i class="fas fa-list"></i><span class="label"> 목록</span></button>
+    <button class="btn" onclick="openPrint()"><i class="fas fa-print"></i><span class="label"> 출력</span></button>
+  </div>
+</div>
+<div id="filterbar">
+  <button class="filter-chip all active" data-v="all" onclick="setFilter(this,'all')">전체 <span class="count">61</span></button>
+  <button class="filter-chip installed" data-v="설치" onclick="setFilter(this,'설치')">☀️ 설치 <span class="count">12</span></button>
+  <button class="filter-chip not-installed" data-v="미설치" onclick="setFilter(this,'미설치')">🚫 미설치 <span class="count">41</span></button>
+  <button class="filter-chip review" data-v="검토필요" onclick="setFilter(this,'검토필요')">⚠️ 검토 <span class="count">8</span></button>
+</div>
+<div id="map"></div>
+<div id="legend">
+  <h3>📋 판정 기준</h3><hr>
+  <div class="legend-row"><div class="legend-dot installed"></div><span class="legend-count">12</span><span class="legend-label">설치 확인</span></div>
+  <div class="legend-row"><div class="legend-dot not-installed"></div><span class="legend-count">41</span><span class="legend-label">미설치</span></div>
+  <div class="legend-row"><div class="legend-dot review"></div><span class="legend-count">8</span><span class="legend-label">검토필요</span></div>
+  <hr>
+  <div class="legend-stats">모델: YOLOv8 12cm Fine-tune<br>mAP50: 0.900 · CONF ≥ 0.4<br>분석일: 2026.03</div>
+</div>
+<button id="legend-toggle" onclick="toggleLegend()"><i class="fas fa-info"></i></button>
+<div id="sidebar">
+  <div id="sidebar-header"><h3>축사 목록</h3><button id="sidebar-close" onclick="toggleSidebar()">&times;</button></div>
+  <div id="farm-list"></div>
+</div>
+<div id="print-overlay" onclick="if(event.target===this)closePrint()">
+  <div id="print-content">
+    <div id="print-header"><h2>풍세면 축사 태양광 설치 현황</h2><div style="font-size:12px;color:#888">2026.03 · AI 자동 판정</div></div>
+    <div id="print-body"></div>
+    <div id="print-footer"><button class="btn-cancel" onclick="closePrint()">닫기</button><button class="btn-print" onclick="window.print()">🖨️ 인쇄 / PDF</button></div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.js"></script>
+<script>
+const farms=[{"addr":"(지번) 충청남도 천안시 동남구 풍세면 가송리 3-8","addr_short":"가송리 3-8","lat":36.73821677299689,"lon":127.13400555291057,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 가송로 117-76","addr_short":"가송로 117-76","lat":36.727912396,"lon":127.134562911,"verdict":"검토필요","new_score":0.922,"new_count":6,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"신규발견"},{"addr":"충청남도 천안시 동남구 풍세면 가송리 612","addr_short":"가송리 612","lat":36.72292040583879,"lon":127.13289426125604,"verdict":"설치","new_score":0.877,"new_count":7,"old_verdict":"Y","old_score":0.481,"old_count":2,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 가송로 143","addr_short":"가송로 143","lat":36.722888547,"lon":127.135294298,"verdict":"검토필요","new_score":0.841,"new_count":1,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"신규발견"},{"addr":"충청남도 천안시 동남구 풍세면 통미1길 46","addr_short":"통미1길 46","lat":36.758825661,"lon":127.121790072,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 통미1길 45","addr_short":"통미1길 45","lat":36.758944756,"lon":127.121368461,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 잔다리길 165-57","addr_short":"잔다리길 165-57","lat":36.754063993,"lon":127.110055005,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 잔다리길 165-1","addr_short":"잔다리길 165-1","lat":36.758554008,"lon":127.111278064,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 잔다리길 154","addr_short":"잔다리길 154","lat":36.758527128,"lon":127.112296902,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 잔다리길 162-6","addr_short":"잔다리길 162-6","lat":36.759146352,"lon":127.1122009,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 휴대세교길 347-4","addr_short":"휴대세교길 347-4","lat":36.759533529,"lon":127.106567758,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 휴대세교길 347-29","addr_short":"휴대세교길 347-29","lat":36.758036012,"lon":127.104475398,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 휴대세교길 347-25","addr_short":"휴대세교길 347-25","lat":36.758437053,"lon":127.104733993,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 용두1길 137","addr_short":"용두1길 137","lat":36.757278153,"lon":127.107451078,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 용두1길 134","addr_short":"용두1길 134","lat":36.757044042,"lon":127.107953254,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 휴대세교길 347-56","addr_short":"휴대세교길 347-56","lat":36.756676859,"lon":127.102360351,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 휴대세교길 347-48","addr_short":"휴대세교길 347-48","lat":36.757520255,"lon":127.10219684,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 휴대세교길 347-59","addr_short":"휴대세교길 347-59","lat":36.756186605,"lon":127.102931876,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 휴대세교길 347-45","addr_short":"휴대세교길 347-45","lat":36.757336594,"lon":127.103260352,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 용두1길 129-21","addr_short":"용두1길 129-21","lat":36.756858678,"lon":127.105051159,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 두지길 130","addr_short":"두지길 130","lat":36.752439716,"lon":127.144091024,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 미죽4길 23","addr_short":"미죽4길 23","lat":36.741028687,"lon":127.153119964,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 세종평택로 367","addr_short":"세종평택로 367","lat":36.731418233,"lon":127.129257271,"verdict":"설치","new_score":0.735,"new_count":1,"old_verdict":"Y","old_score":0.441,"old_count":1,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 광풍로 1246-39","addr_short":"광풍로 1246-39","lat":36.729761755,"lon":127.131806542,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 풍세로 261-20","addr_short":"풍세로 261-20","lat":36.737292803,"lon":127.122615888,"verdict":"검토필요","new_score":0.726,"new_count":1,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"신규발견"},{"addr":"충청남도 천안시 동남구 풍세면 광풍로 1246-62","addr_short":"광풍로 1246-62","lat":36.727731543,"lon":127.12477256,"verdict":"설치","new_score":0.947,"new_count":17,"old_verdict":"Y","old_score":0.52,"old_count":6,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 보성리 454","addr_short":"보성리 454","lat":36.72962664378156,"lon":127.13160423231488,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 풍세로 167","addr_short":"풍세로 167","lat":36.729629776,"lon":127.12064655,"verdict":"설치","new_score":0.855,"new_count":3,"old_verdict":"Y","old_score":0.836,"old_count":2,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 태학산로 20","addr_short":"태학산로 20","lat":36.730186394,"lon":127.119372147,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 풍세2길 21-21","addr_short":"풍세2길 21-21","lat":36.727549908,"lon":127.117036702,"verdict":"설치","new_score":0.817,"new_count":4,"old_verdict":"Y","old_score":0.632,"old_count":2,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 용무길 99","addr_short":"용무길 99","lat":36.728311253,"lon":127.111763008,"verdict":"설치","new_score":0.826,"new_count":5,"old_verdict":"Y","old_score":0.539,"old_count":6,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 용무길 84-19","addr_short":"용무길 84-19","lat":36.72924631,"lon":127.108204124,"verdict":"설치","new_score":0.845,"new_count":25,"old_verdict":"Y","old_score":0.744,"old_count":27,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 송정2길 41-67","addr_short":"송정2길 41-67","lat":36.740583918,"lon":127.130178246,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 송정2길 41-59","addr_short":"송정2길 41-59","lat":36.73989954,"lon":127.130317996,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 광풍로 1162","addr_short":"광풍로 1162","lat":36.726625496,"lon":127.125543781,"verdict":"검토필요","new_score":0.935,"new_count":12,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"신규발견"},{"addr":"충청남도 천안시 동남구 풍세면 송정2길 41-56","addr_short":"송정2길 41-56","lat":36.739472184,"lon":127.131588253,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 태학산로 378","addr_short":"태학산로 378","lat":36.742253895,"lon":127.095832809,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 삼태리 150-1","addr_short":"삼태리 150-1","lat":36.7421790056504,"lon":127.0943048813074,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 봉강천로 129-30","addr_short":"봉강천로 129-30","lat":36.749178087,"lon":127.111699941,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 봉강천로 129-59","addr_short":"봉강천로 129-59","lat":36.746403362,"lon":127.112535005,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 용두4길 30","addr_short":"용두4길 30","lat":36.745325764,"lon":127.113695043,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 봉강천로 85-15","addr_short":"봉강천로 85-15","lat":36.751007836,"lon":127.11780271,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 한우물3길 33","addr_short":"한우물3길 33","lat":36.734404291,"lon":127.114032578,"verdict":"설치","new_score":0.843,"new_count":4,"old_verdict":"Y","old_score":0.548,"old_count":1,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 한우물1길 71","addr_short":"한우물1길 71","lat":36.733430988,"lon":127.10971855,"verdict":"검토필요","new_score":0.87,"new_count":1,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"신규발견"},{"addr":"충청남도 천안시 동남구 풍세면 한우물1길 60-1","addr_short":"한우물1길 60-1","lat":36.734631936,"lon":127.110408161,"verdict":"설치","new_score":0.862,"new_count":4,"old_verdict":"Y","old_score":0.456,"old_count":1,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 한우물1길 50-17","addr_short":"한우물1길 50-17","lat":36.735632256,"lon":127.10945165,"verdict":"설치","new_score":0.821,"new_count":2,"old_verdict":"Y","old_score":0.571,"old_count":1,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 하도1길 4-5","addr_short":"하도1길 4-5","lat":36.74307958,"lon":127.101729513,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 돈마루1길 22-14","addr_short":"돈마루1길 22-14","lat":36.744087282,"lon":127.103157542,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 돈마루2길 38","addr_short":"돈마루2길 38","lat":36.738341064,"lon":127.102197554,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 돈마루1길 60","addr_short":"돈마루1길 60","lat":36.740998211,"lon":127.100239457,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 돈마루2길 12-8","addr_short":"돈마루2길 12-8","lat":36.738105671,"lon":127.098761529,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 돈마루1길 103-7","addr_short":"돈마루1길 103-7","lat":36.738537387,"lon":127.098078943,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 용정리 809-1","addr_short":"용정리 809-1","lat":36.7382807261984,"lon":127.09840141658265,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 돈마루1길 76","addr_short":"돈마루1길 76","lat":36.739851371,"lon":127.098496815,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 돈마루1길 86","addr_short":"돈마루1길 86","lat":36.739524763,"lon":127.098448915,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 풍세산단5로 37-18","addr_short":"풍세산단5로 37-18","lat":36.73571334,"lon":127.103527865,"verdict":"미설치","new_score":0.0,"new_count":0,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"유지_N"},{"addr":"충청남도 천안시 동남구 풍세면 광풍로 1246-47","addr_short":"광풍로 1246-47","lat":36.727639019,"lon":127.129582185,"verdict":"검토필요","new_score":0.84,"new_count":3,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"신규발견"},{"addr":"충청남도 천안시 동남구 풍세면 풍서리 273","addr_short":"풍서리 273","lat":36.71909377269586,"lon":127.12688483128912,"verdict":"설치","new_score":0.935,"new_count":19,"old_verdict":"Y","old_score":0.616,"old_count":9,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 가송로 53-31","addr_short":"가송로 53-31","lat":36.724061618,"lon":127.12550955,"verdict":"설치","new_score":0.914,"new_count":3,"old_verdict":"Y","old_score":0.438,"old_count":1,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 풍서2길 115-11","addr_short":"풍서2길 115-11","lat":36.723465064,"lon":127.11440053,"verdict":"검토필요","new_score":0.837,"new_count":14,"old_verdict":"Y","old_score":0.6,"old_count":6,"change":"유지_Y"},{"addr":"충청남도 천안시 동남구 풍세면 광풍로 1160","addr_short":"광풍로 1160","lat":36.725877585,"lon":127.127567191,"verdict":"검토필요","new_score":0.904,"new_count":7,"old_verdict":"N","old_score":0.0,"old_count":0,"change":"신규발견"}];
+
+const COLORS={'설치':'#22c55e','미설치':'#ef4444','검토필요':'#f59e0b'};
+const ICONS={'설치':'☀️','미설치':'🚫','검토필요':'⚠️'};
+const BADGE_CLASS={'설치':'installed','미설치':'not-installed','검토필요':'review'};
+
+const map=L.map('map',{center:[36.741095,127.115100],zoom:13,zoomControl:true});
+const baseLayers={
+  '위성지도':L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',{attribution:'Google',maxZoom:21}),
+  '일반지도':L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',{attribution:'Google',maxZoom:21}),
+  '하이브리드':L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',{attribution:'Google',maxZoom:21})
+};
+baseLayers['위성지도'].addTo(map);
+L.control.layers(baseLayers,null,{position:'topright',collapsed:true}).addTo(map);
+setTimeout(()=>map.invalidateSize(),100);
+
+function makePopup(f){
+  const s=f.new_score>0?f.new_score.toFixed(3):'-';
+  const os=f.old_score>0?f.old_score.toFixed(3):'-';
+  return`<div class="farm-popup"><h4>${f.addr}</h4>
+  <span class="verdict-badge ${BADGE_CLASS[f.verdict]}">${ICONS[f.verdict]} ${f.verdict}</span>
+  <table class="detail-table">
+    <tr><td><b>AI 신뢰도</b></td><td>${s}</td></tr>
+    <tr><td><b>탐지수</b></td><td>${f.new_count}개</td></tr>
+    <tr><td><b>이전모델</b></td><td>${f.old_verdict} (${os})</td></tr>
+    <tr><td><b>변화</b></td><td>${f.change}</td></tr>
+  </table>
+  <div class="map-links">
+    <a class="naver-link" href="https://map.naver.com/v5/?c=${f.lon},${f.lat},19,0,0,0,dh" target="_blank">네이버지도</a>
+    <a class="kakao-link" href="https://map.kakao.com/link/map/${f.lat},${f.lon}" target="_blank">카카오맵</a>
+  </div></div>`;
+}
+
+let markers=[];
+farms.forEach((f,i)=>{
+  const m=L.circleMarker([f.lat,f.lon],{
+    radius:f.verdict==='설치'?10:f.verdict==='검토필요'?9:7,
+    fillColor:COLORS[f.verdict],color:'#fff',weight:2.5,opacity:1,fillOpacity:.85
+  }).bindPopup(makePopup(f),{maxWidth:300});
+  m._farmData=f;m._farmIdx=i;m.addTo(map);markers.push(m);
+});
+
+let currentFilter='all';
+function setFilter(el,v){
+  currentFilter=v;
+  document.querySelectorAll('.filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  markers.forEach(m=>{
+    if(v==='all'||m._farmData.verdict===v)m.addTo(map);
+    else map.removeLayer(m);
+  });
+  updateSidebar();
+}
+
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open');updateSidebar()}
+function updateSidebar(){
+  const list=document.getElementById('farm-list');
+  const order={'설치':0,'검토필요':1,'미설치':2};
+  const filtered=farms.filter(f=>currentFilter==='all'||f.verdict===currentFilter)
+    .sort((a,b)=>order[a.verdict]-order[b.verdict]||b.new_score-a.new_score);
+  list.innerHTML=filtered.map(f=>`
+    <div class="farm-item" onclick="flyTo(${f.lat},${f.lon})">
+      <div class="dot ${BADGE_CLASS[f.verdict]}"></div>
+      <span class="addr">${f.addr.replace('충청남도 천안시 동남구 ','')}</span>
+      <span class="score">${f.new_score>0?f.new_score.toFixed(2):'-'}</span>
+    </div>`).join('');
+}
+
+function flyTo(lat,lon){
+  map.flyTo([lat,lon],18,{duration:.8});
+  markers.forEach(m=>{
+    if(Math.abs(m._farmData.lat-lat)<.0001&&Math.abs(m._farmData.lon-lon)<.0001)
+      setTimeout(()=>m.openPopup(),800);
+  });
+}
+
+function toggleLegend(){document.getElementById('legend').classList.toggle('collapsed')}
+
+function openPrint(){
+  document.getElementById('print-overlay').classList.add('show');
+  const order={'설치':0,'검토필요':1,'미설치':2};
+  const sorted=[...farms].sort((a,b)=>order[a.verdict]-order[b.verdict]||b.new_score-a.new_score);
+  const inst=farms.filter(f=>f.verdict==='설치').length;
+  const notI=farms.filter(f=>f.verdict==='미설치').length;
+  const rev=farms.filter(f=>f.verdict==='검토필요').length;
+  let h=`<div style="margin-bottom:12px;font-size:12px;color:#666">총 ${farms.length}곳 · 설치 ${inst} · 미설치 ${notI} · 검토필요 ${rev}</div>
+  <table><thead><tr><th>#</th><th>소재지</th><th>판정</th><th>신뢰도</th><th>탐지수</th><th>비고</th></tr></thead><tbody>`;
+  sorted.forEach((f,i)=>{
+    const s=f.new_score>0?f.new_score.toFixed(3):'-';
+    const note=f.change==='신규발견'?'신규발견':f.addr.includes('풍서2길 115-11')?'오탐의심':'';
+    h+=`<tr><td>${i+1}</td><td>${f.addr}</td><td class="verdict-cell ${BADGE_CLASS[f.verdict]}">${f.verdict}</td><td style="text-align:center">${s}</td><td style="text-align:center">${f.new_count}</td><td style="color:#888">${note}</td></tr>`;
+  });
+  h+='</tbody></table>';
+  document.getElementById('print-body').innerHTML=h;
+}
+function closePrint(){document.getElementById('print-overlay').classList.remove('show')}
+
+updateSidebar();
+</script>
+</body>
+</html>
